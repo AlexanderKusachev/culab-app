@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CuLab 4L" />
+  <title>CuLab v2 — Гальванопластика Листьев</title>
+  <style>
+    :root {
+      --bg: #0f0e0d;
+      --card: #1b1816;
+      --card-elevated: #25211e;
+      --copper: #d97746;
+      --copper-light: #f29f75;
+      --copper-dim: rgba(217, 119, 70, 0.16);
+      --text: #f5f2ef;
+      --text-muted: #9c948e;
+      --border: #2e2925;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --safe-top: env(safe-area-inset-top, 20px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-top: calc(var(--safe-top) + 10px);
+      padding-bottom: calc(var(--safe-bottom) + 84px);
+      overflow-x: hidden;
+    }
+
+    /* ЭКРАН БЛОКИРОВКИ ПИН-КОДОМ */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+    .lock-box {
+      width: 100%;
+      max-width: 340px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+    }
+    .lock-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      background: linear-gradient(90deg, #f29f75, #d97746);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .lock-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+    .pin-input {
+      text-align: center;
+      font-size: 24px;
+      letter-spacing: 8px;
+      font-weight: 700;
+    }
+
+    header {
+      padding: 0 18px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #f29f75, #d97746);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .badge-temp {
+      background: var(--copper-dim);
+      color: var(--copper-light);
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(217, 119, 70, 0.3);
+    }
+
+    .container {
+      padding: 16px 18px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--copper-light);
+      margin: 0 0 12px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--card-elevated);
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-val {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stat-val.accent { color: var(--copper-light); }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 16px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--copper);
+    }
+
+    .btn {
+      width: 100%;
+      background: linear-gradient(135deg, #d97746, #b85a2c);
+      color: #fff;
+      border: none;
+      padding: 13px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.8; }
+
+    .btn-secondary {
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      margin-top: 8px;
+    }
+
+    .btn-small {
+      padding: 7px 12px;
+      font-size: 13px;
+      width: auto;
+      border-radius: 8px;
+    }
+
+    .bath-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .bath-tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .bath-tab.active {
+      background: var(--copper-dim);
+      border-color: var(--copper);
+      color: var(--copper-light);
+    }
+
+    .timer-display {
+      font-size: 34px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      margin: 8px 0;
+      color: var(--copper-light);
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .step-item:last-child { border-bottom: none; }
+    .step-item input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      margin: 2px 0 0 0;
+      accent-color: var(--copper);
+      flex-shrink: 0;
+    }
+    .step-text h4 {
+      margin: 0 0 4px 0;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .step-text p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .step-item.done .step-text h4 {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .log-item {
+      background: var(--card-elevated);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-left: 4px solid var(--copper);
+    }
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .log-body {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .log-note {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(27, 24, 22, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding-bottom: var(--safe-bottom);
+      z-index: 100;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 4px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .tab-btn.active { color: var(--copper-light); }
+    .tab-icon { font-size: 20px; }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      gap: 10px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-row span:first-child { color: var(--text-muted); }
+    .info-row span:last-child { font-weight: 600; text-align: right; }
+  </style>
+</head>
+<body>
+
+<div id="lockScreen">
+  <div class="lock-box">
+    <div class="lock-title">CuLab 4L × 2</div>
+    <div class="lock-sub">Закрытая мастерская. Введите код доступа:</div>
+    <input type="password" inputmode="numeric" id="pinInput" class="pin-input" placeholder="••••" maxlength="8" onkeyup="if(event.key==='Enter') checkPin()" />
+    <button class="btn" onclick="checkPin()">Войти</button>
+    <p id="pinError" style="color:var(--danger); font-size:13px; margin:10px 0 0; display:none;">Неверный код доступа</p>
+  </div>
+</div>
+
+<header>
+  <h1>CuLab 4L × 2</h1>
+  <div class="badge-temp" id="headerTemp">Бокс: 21.5 °C</div>
+</header>
+
+<div class="container">
+
+  <div id="screen-calc" class="screen active">
+    <div class="bath-tabs">
+      <div class="bath-tab active" onclick="selectBath(1)">Ванна №1 (4 л)</div>
+      <div class="bath-tab" onclick="selectBath(2)">Ванна №2 (4 л)</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Калькулятор режимов (Спокойная ванна)</span>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Кол-во листьев (шт)</label>
+          <input type="number" id="leafCount" value="5" min="1" max="10" oninput="recalc()" />
+        </div>
+        <div>
+          <label>Средний размер (см)</label>
+          <select id="leafSize" onchange="recalc()">
+            <option value="0.35">Мелкий (4×5 см)</option>
+            <option value="0.50" selected>Средний (5×7 см)</option>
+            <option value="0.75">Крупный (7×9 см)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="stat-box">
+          <div class="stat-label">Общая площадь (2 стор.)</div>
+          <div class="stat-val" id="resArea">2.50 дм²</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Ограничение U (ЛБП)</div>
+          <div class="stat-val">1.8 – 2.0 В</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">1. Ток затяжки (0.25 А/дм²)</div>
+          <div class="stat-val accent" id="resStrike">0.63 А</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">2. Рабочий ток (0.90 А/дм²)</div>
+          <div class="stat-val accent" id="resWork">2.25 А</div>
+        </div>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); margin:10px 0 0;">
+        * Погружать строго под током. Не поднимать ток до рабочего, пока 100% площади листа не станет розовой!
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span id="timerTitle">Таймер: Ванна №1</span>
+        <span id="timerPhase" style="font-size:12px; color:var(--warning);">Ожидание</span>
+      </div>
+      <div class="timer-display" id="timerDisplay">00:00:00</div>
+      <div style="font-size:13px; text-align:center; color:var(--text-muted); margin-bottom:12px;" id="timerHint">
+        Нажмите старт при погружении первого листа
+      </div>
+      <div class="grid-2">
+        <button class="btn" id="timerToggleBtn" onclick="toggleTimer()">Старт партии</button>
+        <button class="btn btn-secondary" style="margin-top:0;" onclick="resetTimer()">Сброс</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-tech" class="screen">
+    <div class="card">
+      <div class="card-title">
+        <span>Чек-лист: от листа до заколки</span>
+        <button class="btn btn-secondary btn-small" style="margin:0;" onclick="resetChecklist()">Сбросить</button>
+      </div>
+      <div id="checklistContainer"></div>
+    </div>
+  </div>
+
+  <div id="screen-stats" class="screen">
+    <div class="card">
+      <div class="card-title">Сводная статистика мастерской</div>
+      <div class="grid-2">
+        <div class="stat-box">
+          <div class="stat-label">Всего партий</div>
+          <div class="stat-val" id="statBatches">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Омеднено листьев</div>
+          <div class="stat-val accent" id="statLeaves">0 шт</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Средняя оценка</div>
+          <div class="stat-val" id="statRating">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Наработка раствора</div>
+          <div class="stat-val" id="statAmpHours">0 А·ч</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Записать результат партии</div>
+      <div class="grid-2">
+        <div>
+          <label>Ванна</label>
+          <select id="logBath">
+            <option value="Ванна №1">Ванна №1 (4 л)</option>
+            <option value="Ванна №2">Ванна №2 (4 л)</option>
+          </select>
+        </div>
+        <div>
+          <label>Кол-во листьев</label>
+          <input type="number" id="logCount" value="5" min="1" max="15" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Рабочий ток (А)</label>
+          <input type="number" step="0.1" id="logCurrent" value="2.2" />
+        </div>
+        <div>
+          <label>Время (часов)</label>
+          <input type="number" step="0.5" id="logHours" value="5" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Оценка качества (1–5)</label>
+          <select id="logRating">
+            <option value="5">5 — Идеальное зеркало</option>
+            <option value="4">4 — Хорошо, мелкая правка</option>
+            <option value="3">3 — Есть наросты/очаги</option>
+            <option value="2">2 — Подгар / хрупкая медь</option>
+            <option value="1">1 — Брак затяжки</option>
+          </select>
+        </div>
+        <div>
+          <label>Температура (°C)</label>
+          <input type="number" step="0.5" id="logTemp" value="21.5" />
+        </div>
+      </div>
+      <label>Заметка (ТПС, фикс-точки, фурнитура)</label>
+      <input type="text" id="logNote" placeholder="Например: 100% медь 10мкм, затянулось за 15 мин" />
+      <button class="btn" onclick="addLog()">Сохранить в журнал</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Экспорт статистики</span>
+      </div>
+      <div class="grid-2">
+        <button class="btn btn-secondary" style="margin:0;" onclick="exportCSV()">Скачать CSV (Excel)</button>
+        <button class="btn btn-secondary" style="margin:0;" onclick="exportJSON()">Бэкап JSON</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">История партий</div>
+      <div id="logsList"></div>
+    </div>
+  </div>
+
+  <div id="screen-setup" class="screen">
+    <div class="card">
+      <div class="card-title">Обратимый ТПС: 100% Медь (10 мкм)</div>
+      <div class="info-row"><span>Пудра</span><span>100% медь (10 мкм), без промывки</span></div>
+      <div class="info-row"><span>Замес под кисть (~30 листьев)</span><span>10 г меди + 10 мл ХВ-784 + 25–30 мл ксилола</span></div>
+      <div class="info-row"><span>Соотношение лак : ксилол</span><span>1 : 2.5 или 1 : 3 (густые сливки)</span></div>
+      <div class="info-row"><span>Под распыление (сопло 0.5)</span><span>10 г меди + 10 мл ХВ-784 + 50–60 мл ксилола</span></div>
+      <div class="info-row"><span>Контроль мультиметром</span><span>< 15 Ом между краями сухого листа</span></div>
+      <p style="font-size:12px; color:var(--text-muted); margin:10px 0 0;">
+        * Остаток сухой пудры (90 г) хранить в герметичной банке без воздуха, чтобы медь не окислялась.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Фурнитура и фикс-точки (Заколки)</div>
+      <div class="info-row"><span>Эталон (автоматы)</span><span>Штамп MADE IN FRANCE (латунь/сталь)</span></div>
+      <div class="info-row"><span>Люкс-латунь (Корея)</span><span>Milano Lux / Rhodium (не магнитится)</span></div>
+      <div class="info-row"><span>Врастающая шина</span><span>Полоска меди 0.8 мм приклеить после затяжки</span></div>
+      <div class="info-row"><span>Защита замка</span><span>Фурнитуру в ванну НЕ опускать!</span></div>
+      <div class="info-row"><span>Приварка / пайка</span><span>ПУК/лазер (зачистить покрытие) или ПОС-61</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Базовый электролит (на 2 л воды)</div>
+      <div class="info-row"><span>Дистиллированная вода</span><span>2000 мл</span></div>
+      <div class="info-row"><span>Медный купорос (CuSO₄)</span><span>400 г (200 г/л)</span></div>
+      <div class="info-row"><span>Аккум. кислота (1.27–1.28)</span><span>300 г (~240 мл)</span></div>
+      <div class="info-row"><span>Спирт / Водка</span><span>20–25 мл спирта (или 50 мл водки)</span></div>
+      <div class="info-row"><span>Поваренная соль (NaCl)</span><span>На кончике ножа (~0.1 г)</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Оборудование и Финиш</div>
+      <div class="info-row"><span>Ванны и питание</span><span>2 × 4 л (бокс 21.5 °C) + 2 × ЛБП 30В 5А</span></div>
+      <div class="info-row"><span>Аноды</span><span>Медь 250×160×4 мм (8 дм²) в чехлах</span></div>
+      <div class="info-row"><span>Гравер (5–10 тыс. об.)</span><span>Латунь 0.08 мм → Муслин → Пух + Dialux</span></div>
+      <div class="info-row"><span>УЗВ и защита</span><span>УЗВ 60 °C + Fairy (4 мин) → Цапонлак 1:3</span></div>
+    </div>
+  </div>
+
+</div>
+
+<nav class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('calc', this)">
+    <span class="tab-icon">⚡</span>
+    <span>Режимы</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('tech', this)">
+    <span class="tab-icon">📋</span>
+    <span>Процесс</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('stats', this)">
+    <span class="tab-icon">📊</span>
+    <span>Журнал</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('setup', this)">
+    <span class="tab-icon">🧪</span>
+    <span>Рецепты</span>
+  </button>
+</nav>
+
+<script>
+  // --- ПАРОЛЬ ДОСТУПА (ИЗМЕНИ НА СВОЙ) ---
+  const ACCESS_PIN = "1105";
+
+  function initAuth() {
+    if (localStorage.getItem('culab_unlocked') === ACCESS_PIN) {
+      document.getElementById('lockScreen').style.display = 'none';
+    }
+  }
+
+  function checkPin() {
+    const val = document.getElementById('pinInput').value.trim();
+    if (val === ACCESS_PIN) {
+      localStorage.setItem('culab_unlocked', ACCESS_PIN);
+      document.getElementById('lockScreen').style.display = 'none';
+    } else {
+      document.getElementById('pinError').style.display = 'block';
+      document.getElementById('pinInput').value = '';
+    }
+  }
+
+  // --- СОСТОЯНИЕ И ДАННЫЕ ---
+  let activeBath = 1;
+  let timers = {
+    1: { running: false, seconds: 0, interval: null },
+    2: { running: false, seconds: 0, interval: null }
+  };
+
+  const defaultChecklist = [
+    { id: 1, title: "1. Подготовка и грунтовка листа", desc: "Высушить лист под прессом. Покрыть 1–2 слоями разбавленного лака или ПВА (1:1 с водой), чтобы ксилол не скрутил лист." },
+    { id: 2, title: "2. Нанесение ТПС (100% медь 10 мкм)", desc: "Взболтать ТПС (10 г меди + 10 мл ХВ-784 + 25–30 мл ксилола). Нанести 2 тонких слоя. После сушки слегка протереть сухой мягкой кистью." },
+    { id: 3, title: "3. Тест мультиметром (< 15 Ом)", desc: "Приложить щупы к краям сухого листа. Если сопротивление выше 30 Ом — нанести еще один тонкий слой ТПС и располировать кистью." },
+    { id: 4, title: "4. Затяжка (строго под током!)", desc: "Выставить 1.8–2.0 В и 0.25 А/дм². Окунуть лист в спирт на 1 сек и в ванну. Не поднимать ток, пока 100% листа не станет розовым!" },
+    { id: 5, title: "5. Закладка фикс-точек под заколку", desc: "Вынуть затянутый лист, приклеить на изнанку медную шину (0.8 мм) или 2 штыря под основу заколки, промазать стыки ТПС." },
+    { id: 6, title: "6. Основное наращивание и развороты", desc: "Вернуть в ванну, поднять ток до 0.9 А/дм². Раз в 1.5–2 часа разворачивать штангу на 180° (анод с одной стороны)." },
+    { id: 7, title: "7. Нейтрализация в УЗВ / соде", desc: "Промыть листья в теплом растворе соды (1 ст.л. на 1 л) 2–3 мин, затем в воде и высушить." },
+    { id: 8, title: "8. Полировка гравером и УЗВ", desc: "Латунь 0.08 мм → муслин + Dialux Белая → пуховый круг + Dialux Красная/Голубая (5–10 тыс. об.) → УЗВ (60 °C + Fairy, 4 мин)." },
+    { id: 9, title: "9. Приварка заколки и лакировка", desc: "Зачистить площадку на фурнитуре, приварить/припаять к шине. Промыть, высушить, в перчатках покрыть Цапонлаком (1:3)." }
+  ];
+
+  let checkedSteps = JSON.parse(localStorage.getItem('culab_checks_v2') || '{}');
+  let logs = JSON.parse(localStorage.getItem('culab_logs') || '[]');
+
+  function switchTab(tabName, btn) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('screen-' + tabName).classList.add('active');
+    btn.classList.add('active');
+    if (tabName === 'stats') renderStats();
+  }
+
+  function selectBath(num) {
+    activeBath = num;
+    document.querySelectorAll('.bath-tab').forEach((t, idx) => {
+      t.classList.toggle('active', idx + 1 === num);
+    });
+    document.getElementById('timerTitle').innerText = `Таймер: Ванна №${num}`;
+    updateTimerUI();
+  }
+
+  function recalc() {
+    const count = parseFloat(document.getElementById('leafCount').value) || 1;
+    const areaPerLeaf = parseFloat(document.getElementById('leafSize').value) || 0.5;
+    const totalArea = count * areaPerLeaf;
+    const strikeCurrent = totalArea * 0.25;
+    const workCurrent = totalArea * 0.90;
+
+    document.getElementById('resArea').innerText = totalArea.toFixed(2) + ' дм²';
+    document.getElementById('resStrike').innerText = strikeCurrent.toFixed(2) + ' А';
+    document.getElementById('resWork').innerText = workCurrent.toFixed(2) + ' А';
+    document.getElementById('logCount').value = count;
+    document.getElementById('logCurrent').value = workCurrent.toFixed(2);
+  }
+
+  function toggleTimer() {
+    const t = timers[activeBath];
+    if (t.running) {
+      clearInterval(t.interval);
+      t.running = false;
+    } else {
+      t.running = true;
+      t.interval = setInterval(() => {
+        t.seconds++;
+        updateTimerUI();
+      }, 1000);
+    }
+    updateTimerUI();
+  }
+
+  function resetTimer() {
+    const t = timers[activeBath];
+    clearInterval(t.interval);
+    t.running = false;
+    t.seconds = 0;
+    updateTimerUI();
+  }
+
+  function updateTimerUI() {
+    const t = timers[activeBath];
+    const hrs = String(Math.floor(t.seconds / 3600)).padStart(2, '0');
+    const mins = String(Math.floor((t.seconds % 3600) / 60)).padStart(2, '0');
+    const secs = String(t.seconds % 60).padStart(2, '0');
+    document.getElementById('timerDisplay').innerText = `${hrs}:${mins}:${secs}`;
+    document.getElementById('timerToggleBtn').innerText = t.running ? 'Пауза' : 'Старт партии';
+
+    const phaseEl = document.getElementById('timerPhase');
+    const hintEl = document.getElementById('timerHint');
+    if (t.seconds === 0 && !t.running) {
+      phaseEl.innerText = 'Ожидание';
+      phaseEl.style.color = 'var(--text-muted)';
+      hintEl.innerText = 'Опускайте листья по одному под током';
+    } else if (t.seconds < 1800) {
+      phaseEl.innerText = 'Этап 1: Затяжка';
+      phaseEl.style.color = 'var(--warning)';
+      hintEl.innerText = 'Держите ток затяжки до полного розового цвета';
+    } else {
+      phaseEl.innerText = 'Этап 2: Наращивание';
+      phaseEl.style.color = 'var(--success)';
+      const turnNum = Math.floor(t.seconds / 7200);
+      hintEl.innerText = `Разворот штанги каждые 2 ч (пройдено: ${turnNum})`;
+    }
+  }
+
+  function renderChecklist() {
+    const container = document.getElementById('checklistContainer');
+    container.innerHTML = '';
+    defaultChecklist.forEach(item => {
+      const isDone = !!checkedSteps[item.id];
+      const div = document.createElement('div');
+      div.className = 'step-item' + (isDone ? ' done' : '');
+      div.innerHTML = `
+        <input type="checkbox" ${isDone ? 'checked' : ''} />
+        <div class="step-text">
+          <h4>${item.title}</h4>
+          <p>${item.desc}</p>
+        </div>
+      `;
+      div.onclick = (e) => {
+        if (e.target.tagName !== 'INPUT') {
+          checkedSteps[item.id] = !isDone;
+        } else {
+          checkedSteps[item.id] = e.target.checked;
+        }
+        localStorage.setItem('culab_checks_v2', JSON.stringify(checkedSteps));
+        renderChecklist();
+      };
+      container.appendChild(div);
+    });
+  }
+
+  function resetChecklist() {
+    checkedSteps = {};
+    localStorage.setItem('culab_checks_v2', JSON.stringify(checkedSteps));
+    renderChecklist();
+  }
+
+  function addLog() {
+    const entry = {
+      id: Date.now(),
+      date: new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      bath: document.getElementById('logBath').value,
+      count: parseInt(document.getElementById('logCount').value) || 0,
+      current: parseFloat(document.getElementById('logCurrent').value) || 0,
+      hours: parseFloat(document.getElementById('logHours').value) || 0,
+      rating: parseInt(document.getElementById('logRating').value) || 5,
+      temp: parseFloat(document.getElementById('logTemp').value) || 21.5,
+      note: document.getElementById('logNote').value.trim()
+    };
+    logs.unshift(entry);
+    localStorage.setItem('culab_logs', JSON.stringify(logs));
+    document.getElementById('logNote').value = '';
+    renderStats();
+    alert('Партия сохранена в журнал!');
+  }
+
+  function deleteLog(id) {
+    if (!confirm('Удалить эту запись?')) return;
+    logs = logs.filter(l => l.id !== id);
+    localStorage.setItem('culab_logs', JSON.stringify(logs));
+    renderStats();
+  }
+
+  function renderStats() {
+    const totalBatches = logs.length;
+    const totalLeaves = logs.reduce((acc, l) => acc + l.count, 0);
+    const totalAh = logs.reduce((acc, l) => acc + (l.current * l.hours), 0);
+    const avgRating = totalBatches ? (logs.reduce((acc, l) => acc + l.rating, 0) / totalBatches).toFixed(1) : '—';
+
+    document.getElementById('statBatches').innerText = totalBatches;
+    document.getElementById('statLeaves').innerText = totalLeaves + ' шт';
+    document.getElementById('statRating').innerText = avgRating !== '—' ? `${avgRating} / 5` : '—';
+    document.getElementById('statAmpHours').innerText = totalAh.toFixed(1) + ' А·ч';
+
+    const list = document.getElementById('logsList');
+    if (logs.length === 0) {
+      list.innerHTML = '<p style="color:var(--text-muted); font-size:14px;">Записей пока нет. Сохраните первую партию выше.</p>';
+      return;
+    }
+
+    list.innerHTML = logs.map(l => `
+      <div class="log-item">
+        <div class="log-header">
+          <span>${l.date} • ${l.bath}</span>
+          <span style="color:var(--copper-light); font-weight:700;">★ ${l.rating}/5</span>
+        </div>
+        <div class="log-body">${l.count} шт • ${l.current} А • ${l.hours} ч (${l.temp} °C)</div>
+        ${l.note ? `<div class="log-note">${l.note}</div>` : ''}
+        <div style="text-align:right; margin-top:6px;">
+          <span onclick="deleteLog(${l.id})" style="font-size:12px; color:var(--danger); cursor:pointer;">Удалить</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function exportCSV() {
+    if (logs.length === 0) return alert('Журнал пуст — нечего экспортировать.');
+    const headers = ['Дата', 'Ванна', 'Листьев (шт)', 'Ток (А)', 'Время (ч)', 'Ампер-часы', 'Температура (C)', 'Оценка (1-5)', 'Заметка'];
+    const rows = logs.map(l => [
+      `"${l.date}"`,
+      `"${l.bath}"`,
+      l.count,
+      l.current,
+      l.hours,
+      (l.current * l.hours).toFixed(2),
+      l.temp,
+      l.rating,
+      `"${(l.note || '').replace(/"/g, '""')}"`
+    ]);
+    const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+    downloadFile(csvContent, `CuLab_Stats_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+  }
+
+  function exportJSON() {
+    const data = JSON.stringify({ logs, checkedSteps }, null, 2);
+    downloadFile(data, `CuLab_Backup_${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+  }
+
+  function downloadFile(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  initAuth();
+  recalc();
+  renderChecklist();
+  renderStats();
+</script>
+</body>
+</html>
